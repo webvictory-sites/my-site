@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RENAISSANCE — путешествие по «Тайной вечере»</title>
+<meta name="description" content="Интерактивное путешествие по «Тайной вечере» Леонардо да Винчи.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   ПАЛИТРА — снята пипеткой прямо из макета
+   ============================================================ */
+:root{
+  --cream:  #FFEDD5;   /* меню, описание, рамка   */
+  --orange: #FE9C58;   /* заголовок, подзаголовок */
+  --gold:   #CC8210;   /* кнопка                  */
+  --dark:   #14120D;   /* подложка сцены          */
+
+  --serif: "Cormorant SC", "Cormorant Garamond", Georgia, serif;
+  --sans:  "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* --k выставляется из JS: масштаб макета относительно 1440px */
+  --k: 1;
+  --gutter: calc(72px * var(--k));
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{
+  background:var(--dark);
+  /* скролл «по точкам»: один жест = одна остановка */
+  scroll-snap-type: y mandatory;
+  scroll-behavior:auto;
+}
+body{
+  background:var(--dark);
+  color:var(--cream);
+  font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+}
+
+/* ============================================================
+   СЦЕНА
+   ============================================================ */
+.stage{
+  position:fixed; inset:0;
+  overflow:hidden;
+  background:var(--dark);
+  isolation:isolate;
+  z-index:1;
+}
+
+/* два слоя картины двигаются одной «камерой» */
+.cam{
+  position:absolute; top:0; left:0;
+  transform-origin:0 0;
+  transform: translate3d(var(--tx,0px), var(--ty,0px), 0) scale(var(--s,1));
+  will-change:transform;
+}
+.cam img{
+  position:absolute; top:0; left:0;
+  display:block;
+  image-rendering:auto;
+}
+.cam-bg{z-index:1}
+.cam-fg{z-index:3}
+
+/* заголовок RENAISSANCE — между фоном и вырезанными апостолами */
+.title{
+  position:absolute;
+  z-index:2;
+  left:calc(70px * var(--k));
+  top:calc(118px * var(--k));
+  width:calc(1299px * var(--k));
+  max-width:calc(100vw - var(--gutter) * 1.4);
+  pointer-events:none;
+  will-change:transform,opacity;
+}
+.title img{width:100%;height:auto;display:block}
+
+/* фактура фрески поверх картины (multiply 45% — как в макете) */
+.texture{
+  position:absolute; inset:0; z-index:4;
+  background:url("assets/texture.webp") center/cover no-repeat;
+  mix-blend-mode:multiply;
+  opacity:.45;
+  pointer-events:none;
+}
+
+/* затемнение снизу — чтобы текст историй читался поверх картины */
+.scrim{
+  position:absolute; inset:0; z-index:5;
+  pointer-events:none;
+  opacity:0;
+  background:
+    linear-gradient(to top,  rgba(12,10,7,.90) 0%, rgba(12,10,7,.42) 22%, rgba(12,10,7,0) 47%),
+    linear-gradient(to right, rgba(12,10,7,.42) 0%, rgba(12,10,7,0) 38%);
+}
+/* мягкий свет на герое, о котором идёт речь в плашке.
+   Центр и радиус считаются в JS из положения камеры, поэтому
+   пятно «приклеено» к персонажу и едет вместе с картиной. */
+/* 1. фигура становится светлее и насыщеннее */
+.spot-glow{
+  position:absolute; inset:0; z-index:4; pointer-events:none;
+  opacity:0;
+  mix-blend-mode:soft-light;
+  background:radial-gradient(ellipse var(--srx,300px) var(--sry,300px)
+      at var(--sx,50%) var(--sy,50%),
+    rgba(255,240,214,.78)  0%,
+    rgba(255,240,214,.52)  66%,
+    rgba(255,240,214,0)   128%);
+}
+/* 2. всё вокруг уходит в тень — граница близко, поэтому читается
+      как пятно света, а не как общее затемнение */
+.spot{
+  position:absolute; inset:0; z-index:5; pointer-events:none;
+  opacity:0;
+  background:radial-gradient(ellipse var(--srx,300px) var(--sry,300px)
+      at var(--sx,50%) var(--sy,50%),
+    rgba(8,6,4,0)    75%,
+    rgba(8,6,4,.28) 125%,
+    rgba(8,6,4,.56) 195%,
+    rgba(8,6,4,.63) 300%);
+}
+
+/* общая виньетка по краям кадра */
+.vignette{
+  position:absolute; inset:0; z-index:5; pointer-events:none;
+  opacity:0;
+  background:radial-gradient(125% 105% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.45) 100%);
+}
+
+/* ============================================================
+   ИНТЕРФЕЙС ОБЛОЖКИ
+   ============================================================ */
+.ui{position:absolute; inset:0; z-index:6; pointer-events:none}
+.ui > *{pointer-events:auto}
+
+.subtitle{
+  position:absolute;
+  left:var(--gutter);
+  top:calc(53px * var(--k));
+  font-family:var(--serif);
+  font-weight:500;
+  font-size:calc(30px * var(--k));
+  line-height:1;
+  letter-spacing:.145em;
+  color:var(--orange);
+  white-space:nowrap;
+  will-change:opacity;
+}
+
+.menu{
+  position:absolute;
+  right:var(--gutter);
+  top:calc(58px * var(--k));
+  display:flex;
+  align-items:center;
+  gap:calc(16px * var(--k));
+  font-size:calc(17px * var(--k));
+  letter-spacing:-.02em;
+  color:var(--cream);
+  will-change:opacity;
+}
+.menu a{
+  color:inherit; text-decoration:none; opacity:.92;
+  transition:opacity .25s ease, color .25s ease;
+}
+.menu a:hover{opacity:1;color:#fff}
+.menu i{
+  display:block;
+  width:1px; height:calc(15px * var(--k));
+  background:var(--cream); opacity:.45;
+}
+
+.hero-foot{
+  position:absolute;
+  left:var(--gutter);
+  right:var(--gutter);
+  bottom:calc(43px * var(--k));
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:calc(40px * var(--k));
+  will-change:transform,opacity;
+}
+.descr{
+  font-family:var(--serif);
+  font-weight:400;
+  font-size:calc(21px * var(--k));
+  line-height:1.42;
+  letter-spacing:.196em;
+  color:var(--cream);
+  margin:0;
+  max-width:calc(560px * var(--k));
+}
+.descr b{font-weight:700;letter-spacing:.17em}
+
+.btn{
+  flex:none;
+  width:calc(317px * var(--k));
+  height:calc(60px * var(--k));
+  display:flex; align-items:center; justify-content:center;
+  background:var(--gold);
+  color:var(--cream);
+  font-family:var(--serif);
+  font-weight:400;
+  font-size:calc(19px * var(--k));
+  letter-spacing:.19em;
+  text-decoration:none;
+  transition:background .3s ease, transform .3s ease;
+}
+.btn:hover{background:#e09614;transform:translateY(-2px)}
+
+.hint{
+  position:absolute;
+  left:50%; bottom:calc(30px * var(--k));
+  transform:translateX(-50%);
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  font-size:11px; letter-spacing:.34em; text-transform:uppercase;
+  color:var(--cream); opacity:.55;
+  will-change:opacity;
+}
+.hint span{display:block;width:1px;height:34px;background:linear-gradient(to bottom,var(--cream),transparent);animation:drip 2.4s ease-in-out infinite}
+@keyframes drip{0%,100%{transform:scaleY(.4);transform-origin:top;opacity:.3}50%{transform:scaleY(1);transform-origin:top;opacity:.9}}
+
+/* ============================================================
+   КАРТОЧКИ ИСТОРИЙ
+   ============================================================ */
+.cards{position:absolute; inset:0; z-index:6; pointer-events:none}
+.card{
+  position:absolute;
+  left:var(--gutter);
+  bottom:calc(96px * var(--k));
+  width:calc(505px * var(--k));
+  max-width:calc(100vw - var(--gutter) * 2);
+  opacity:0;
+  will-change:transform,opacity;
+}
+.card .idx{
+  font-size:calc(12px * var(--k));
+  letter-spacing:.28em;
+  color:var(--cream); opacity:.62;
+  text-shadow:0 1px 10px rgba(0,0,0,.6);
+  margin-bottom:calc(14px * var(--k));
+}
+.card .rule{
+  width:calc(46px * var(--k)); height:1px;
+  background:var(--orange); opacity:.85;
+  margin-bottom:calc(20px * var(--k));
+}
+.card .lead{
+  font-family:var(--serif);
+  font-weight:600;
+  font-size:calc(33px * var(--k));
+  line-height:1.16;
+  letter-spacing:.05em;
+  color:var(--orange);
+  text-shadow:0 2px 20px rgba(0,0,0,.55);
+  margin:0 0 calc(16px * var(--k));
+}
+.card .body{
+  font-size:calc(16.5px * var(--k));
+  font-weight:400;
+  line-height:1.68;
+  letter-spacing:-.015em;
+  color:var(--cream);
+  opacity:.96;
+  text-shadow:0 1px 14px rgba(0,0,0,.6);
+  margin:0;
+  text-wrap:pretty;
+}
+/* карточка без выделенной фразы — тот же Inter, чуть крупнее */
+.card.solo{width:calc(560px * var(--k))}
+.card.solo .body{
+  font-size:calc(19px * var(--k));
+  line-height:1.62;
+  opacity:.97;
+}
+
+/* ============================================================
+   НАВИГАЦИЯ ТОЧКАМИ
+   ============================================================ */
+.dots{
+  position:absolute;
+  right:calc(34px * var(--k));
+  top:50%; transform:translateY(-50%);
+  z-index:7;
+  display:flex; flex-direction:column; gap:calc(13px * var(--k));
+}
+.dots button{
+  appearance:none; -webkit-appearance:none;
+  border:0; padding:0; margin:0;
+  width:calc(7px * var(--k)); height:calc(7px * var(--k));
+  min-width:7px; min-height:7px;
+  border-radius:50%;
+  background:var(--cream); opacity:.3;
+  cursor:pointer;
+  transition:opacity .35s ease, background .35s ease, transform .35s ease;
+}
+.dots button:hover{opacity:.7}
+.dots button.on{background:var(--orange);opacity:1;transform:scale(1.45)}
+
+/* ============================================================
+   РАМКА (border-image — углы не тянутся)
+   ============================================================ */
+.frame{
+  position:fixed; inset:0; z-index:60;
+  pointer-events:none;
+  border:60px solid transparent;
+  border-image:url("assets/frame.webp") 60 / 60px stretch;
+}
+
+/* ============================================================
+   ПРОКРУТКА
+   ============================================================ */
+.scroll-space{position:relative; z-index:2}
+.scroll-space section{
+  height:100vh; height:100svh;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+}
+
+/* ============================================================
+   ЗАГРУЗЧИК
+   ============================================================ */
+.loader{
+  position:fixed; inset:0; z-index:200;
+  background:var(--dark);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+  transition:opacity .9s ease .2s, visibility .9s ease .2s;
+}
+.loader.done{opacity:0;visibility:hidden}
+.loader .lname{
+  font-family:var(--serif); font-weight:400;
+  font-size:20px; letter-spacing:.42em; color:var(--orange);
+  padding-left:.42em;
+}
+.loader .lbar{width:180px;height:1px;background:rgba(255,237,213,.18);overflow:hidden}
+.loader .lbar i{display:block;height:100%;width:0;background:var(--orange);transition:width .35s ease}
+
+/* ============================================================
+   МОБИЛЬНЫЕ
+   ============================================================ */
+@media (max-width: 760px){
+  .menu{display:none}
+  .frame{border-width:34px;border-image-width:34px}
+  .subtitle{font-size:calc(19px * var(--k));letter-spacing:.12em;top:calc(70px * var(--k))}
+  .hero-foot{flex-direction:column;align-items:flex-start;gap:calc(26px * var(--k));bottom:calc(56px * var(--k))}
+  .descr{font-size:calc(26px * var(--k))}
+  .btn{width:calc(360px * var(--k));max-width:100%}
+  .card{width:auto;right:var(--gutter);bottom:calc(96px * var(--k))}
+  .card .lead{font-size:calc(40px * var(--k))}
+  .card .body{font-size:calc(22px * var(--k))}
+  .card.solo .body{font-size:calc(24px * var(--k))}
+  .dots{right:calc(20px * var(--k));gap:calc(16px * var(--k))}
+  .hint{display:none}
+}
+
+/* ============================================================
+   ОТЛАДОЧНАЯ ПАНЕЛЬ (клавиша D)
+   ============================================================ */
+.debug{
+  position:fixed; left:20px; top:20px; z-index:300;
+  display:none;
+  font:12px/1.7 ui-monospace, Menlo, monospace;
+  background:rgba(10,9,6,.92); color:#FFEDD5;
+  border:1px solid rgba(254,156,88,.4);
+  padding:12px 16px; white-space:pre;
+  pointer-events:none;
+}
+.debug.on{display:block}
+
+@media (prefers-reduced-motion: reduce){
+  .hint span{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div class="lname">RENAISSANCE</div>
+  <div class="lbar"><i id="lbar"></i></div>
+</div>
+
+<div class="stage" id="stage">
+
+  <!-- картина: фон -->
+  <div class="cam cam-bg">
+    <img id="artBg" src="assets/painting.webp" alt="Тайная вечеря, Леонардо да Винчи">
+  </div>
+
+  <!-- заголовок живёт между фоном и фигурами -->
+  <div class="title" id="title"><img src="assets/title.webp" alt="Renaissance"></div>
+
+  <!-- картина: вырезанные апостолы (перекрывают заголовок) -->
+  <div class="cam cam-fg">
+    <img id="artFg" src="assets/figures.webp" alt="" aria-hidden="true">
+  </div>
+
+  <div class="texture"></div>
+  <div class="spot-glow" id="spotGlow"></div>
+  <div class="spot" id="spot"></div>
+  <div class="vignette" id="vignette"></div>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="ui">
+    <div class="subtitle" id="subtitle">THE AGE THAT CHANGED HOW WE SEE</div>
+
+    <nav class="menu" id="menu">
+      <a href="#">collections</a><i></i>
+      <a href="#">exhibition</a><i></i>
+      <a href="#">visit</a><i></i>
+      <a href="#">tickets</a>
+    </nav>
+
+    <div class="hero-foot" id="heroFoot">
+      <p class="descr">A COLLECTION OF MASTERPIECES<br>FROM <b>THE ITALIAN RENAISSANCE</b></p>
+      <a class="btn" href="#">BOOK TICKETS</a>
+    </div>
+
+    <div class="hint" id="hint">scroll<span></span></div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+  <div class="dots" id="dots"></div>
+
+  <div class="frame" aria-hidden="true"></div>
+</div>
+
+<div class="scroll-space" id="space"></div>
+<div class="debug" id="debug"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   1. ТОЧКИ ПУТЕШЕСТВИЯ
+   ------------------------------------------------------------
+   x, y — куда смотрит камера, в долях картины (0 — левый/верхний
+          край, 1 — правый/нижний). 0.5, 0.5 — центр.
+   z    — приближение. 1 = картина заполняет экран целиком.
+   lead — крупная фраза (Cormorant, оранжевая), необязательна.
+   body — текст истории.
+   spot — [x, y, r]: круг света на том, о ком идёт речь.
+          x, y — центр, в тех же долях картины;
+          r    — радиус в долях ШИРИНЫ картины (0.05 ≈ голова с плечами).
+          Необязательный четвёртый параметр растягивает круг в овал
+          (больше 1 — шире, меньше 1 — выше). Без spot подсветки нет.
+   vignette: false — снять общее затемнение по краям кадра.
+
+   Подобрать кадр можно прямо в браузере: клавиша D включает
+   отладку, стрелки двигают камеру, +/− меняют зум,
+   C копирует готовый массив в буфер обмена.
+   ============================================================ */
+const STOPS = [
+  { x:0.499, y:0.516, z:1.05 },                                    // 0 — обложка (кадр 1-в-1 с макетом)
+
+  { x:0.499, y:0.524, z:1.24,
+    body:'Через несколько секунд Христос произнесёт всего одну фразу. И атмосфера за этим столом изменится навсегда.' },
+
+  { x:0.505, y:0.500, z:2.20, spot:[0.487, 0.462, 0.055],   // Христос
+    lead:'«Один из вас предаст меня»',
+    body:'Леонардо изображает не саму Тайную вечерю, а реакцию учеников на эти слова.' },
+
+  { x:0.190, y:0.530, z:1.95, spot:[0.172, 0.500, 0.100],   // левая группа целиком
+    body:'Каждый апостол реагирует по-своему: кто-то возмущён, кто-то потрясён, кто-то пытается понять, о ком именно идёт речь.' },
+
+  { x:0.660, y:0.485, z:2.60, spot:[0.648, 0.452, 0.048],   // Филипп: голова и руки
+    body:'Филипп указывает на себя, словно не может поверить, что эти слова могут относиться и к нему.' },
+
+  { x:0.203, y:0.500, z:2.45, spot:[0.205, 0.505, 0.052],   // Андрей: лицо и обе ладони
+    body:'Жест Андрея выражает удивление и несогласие. Он словно говорит: «Это точно не я».' },
+
+  { x:0.338, y:0.520, z:2.70, spot:[0.337, 0.494, 0.044],   // Пётр и Иоанн
+    body:'Пётр наклоняется к Иоанну, пытаясь выяснить, о ком именно говорит Христос.' },
+
+  { x:0.298, y:0.575, z:2.70, spot:[0.295, 0.620, 0.030],   // рука Иуды с мешочком
+    body:'В руке Иуды — небольшой мешочек с серебром. Согласно Евангелию, именно за эти деньги он согласится выдать местонахождение Христа.' },
+
+  { x:0.283, y:0.612, z:2.85, spot:[0.280, 0.655, 0.040],   // стол рядом с Иудой
+    body:'Рядом с Иудой рассыпана соль — она символизировала несчастье, предательство и разрыв доверия.' },
+
+  { x:0.499, y:0.516, z:1.07, spot:[0.299, 0.545, 0.048],   // тот самый один человек за столом
+    vignette: false,                                        // финал показываем во всю картину
+    lead:'Всё уже решено',
+    body:'Об этом пока знает только один человек за столом.' },
+];
+
+/* размеры исходников (px) */
+const ART_W = 2041, ART_H = 934;
+const FG_DY = -16;          // «без фона» выше фона на 16px — выровнено
+
+/* ============================================================
+   2. УТИЛИТЫ
+   ============================================================ */
+const $  = (s) => document.querySelector(s);
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+const easeIO = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const stage = $('#stage');
+const space = $('#space');
+const titleEl = $('#title');
+const subtitleEl = $('#subtitle');
+const menuEl = $('#menu');
+const heroFoot = $('#heroFoot');
+const hintEl = $('#hint');
+const scrimEl = $('#scrim');
+const vignetteEl = $('#vignette');
+const spotEl = $('#spot');
+const spotGlowEl = $('#spotGlow');
+const cardsEl = $('#cards');
+const dotsEl = $('#dots');
+const debugEl = $('#debug');
+
+let vw = 0, vh = 0, base = 1, k = 1;
+
+/* ============================================================
+   3. РАЗМЕТКА ИЗ ДАННЫХ
+   ============================================================ */
+space.innerHTML = STOPS.map(() => '<section></section>').join('');
+
+const cardEls = STOPS.map((s, i) => {
+  if (i === 0) return null;
+  const el = document.createElement('article');
+  el.className = 'card' + (s.lead ? '' : ' solo');
+  el.innerHTML =
+    '<div class="idx">' + String(i).padStart(2, '0') + ' / ' + String(STOPS.length - 1).padStart(2, '0') + '</div>' +
+    '<div class="rule"></div>' +
+    (s.lead ? '<h2 class="lead">' + s.lead + '</h2>' : '') +
+    '<p class="body">' + s.body + '</p>';
+  cardsEl.appendChild(el);
+  return el;
+});
+
+const dotEls = STOPS.map((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('aria-label', i === 0 ? 'В начало' : 'Точка ' + i);
+  b.addEventListener('click', () => {
+    window.scrollTo({ top: i * vh, behavior: 'smooth' });
+  });
+  dotsEl.appendChild(b);
+  return b;
+});
+
+/* ============================================================
+   4. КАМЕРА
+   ============================================================ */
+function measure() {
+  vw = window.innerWidth;
+  vh = window.innerHeight;
+  base = Math.max(vw / ART_W, vh / ART_H);   // «cover» — как в макете
+  k = clamp(vw / 1440, .5, 1.35);
+  document.documentElement.style.setProperty('--k', k);
+
+  $('#artBg').style.width = ART_W + 'px';
+  $('#artBg').style.height = ART_H + 'px';
+  const fg = $('#artFg');
+  fg.style.width = ART_W + 'px';
+  fg.style.height = (ART_H + 16) + 'px';
+  fg.style.top = FG_DY + 'px';
+
+  // слои камеры получают реальный размер картины — иначе Chrome
+  // при сильном зуме не растеризует слой нулевого размера
+  document.querySelectorAll('.cam').forEach((c) => {
+    c.style.width = ART_W + 'px';
+    c.style.height = ART_H + 'px';
+  });
+
+  /* на телефоне картина ложится полосой посреди экрана — двигаем
+     заголовок так, чтобы он, как в макете, уходил за головы */
+  if (vw < 760) {
+    const h = ART_H * base * zoomOf(STOPS[0]);
+    const bandTop = (vh - h) / 2;
+    const titleW = Math.min(1299 * k, vw - 100.8 * k);
+    const titleH = titleW * 257 / 1299;
+    titleEl.style.top = Math.round(bandTop + h * 0.375 - titleH / 2) + 'px';
+  } else {
+    titleEl.style.top = '';
+  }
+}
+
+/* Экран телефона узкий, а картина широкая: при том же зуме в кадр
+   попадает втрое меньше по горизонтали. Поэтому на мобильных
+   отъезжаем дальше, а фокус смещаем выше — снизу лежит текст. */
+function zoomOf(stop) {
+  if (vw >= 760) return stop.z;
+  return stop.z <= 1.3 ? stop.z * 0.44 : stop.z * 0.62;
+}
+
+function frameOf(i) {
+  const s = STOPS[i];
+  const lift = (vw < 760 && s.z > 1.3) ? 0.05 : 0;
+  const sp = s.spot;
+  return {
+    x: s.x, y: s.y + lift, z: zoomOf(s),
+    /* без spot держим пятно в центре кадра и гасим — тогда при
+       переходе оно не прилетает через полкартины */
+    sx: sp ? sp[0] : s.x,
+    sy: sp ? sp[1] : s.y + lift,
+    sr: sp ? sp[2] : 0.25,
+    sk: sp ? (sp[3] || 1) : 1,
+    sa: sp ? 1 : 0,
+    vig: s.vignette === false ? 0 : 1,
+  };
+}
+
+/* линейная интерполяция кадра: масштаб — логарифмически,
+   иначе зум «дёргается» в начале и вязнет в конце */
+function lerpFrame(a, b, t) {
+  return {
+    x: mix(a.x, b.x, t),
+    y: mix(a.y, b.y, t),
+    z: Math.exp(mix(Math.log(a.z), Math.log(b.z), t)),
+    sx: mix(a.sx, b.sx, t),
+    sy: mix(a.sy, b.sy, t),
+    sr: Math.exp(mix(Math.log(a.sr), Math.log(b.sr), t)),
+    sk: Math.exp(mix(Math.log(a.sk), Math.log(b.sk), t)),
+    sa: mix(a.sa, b.sa, t),
+    vig: mix(a.vig, b.vig, t),
+  };
+}
+
+function applyCamera(f) {
+  const s = base * f.z;
+  const w = ART_W * s, h = ART_H * s;
+  let tx = vw / 2 - f.x * w;
+  let ty = vh / 2 - f.y * h;
+  // не показываем пустоту за краем картины
+  tx = w <= vw ? (vw - w) / 2 : clamp(tx, vw - w, 0);
+  ty = h <= vh ? (vh - h) / 2 : clamp(ty, vh - h, 0);
+  stage.style.setProperty('--tx', tx.toFixed(2) + 'px');
+  stage.style.setProperty('--ty', ty.toFixed(2) + 'px');
+  stage.style.setProperty('--s', s.toFixed(5));
+
+  /* центр и оси света — те же точки картины, в пикселях экрана */
+  const cx = (tx + f.sx * w).toFixed(1) + 'px';
+  const cy = (ty + f.sy * h).toFixed(1) + 'px';
+  const rx = Math.max(30, f.sr * w);
+  const ry = Math.max(30, rx / f.sk);
+  const op = (f.sa * spotFade).toFixed(3);
+
+  vignetteEl.style.opacity = (f.vig * vignetteFade).toFixed(3);
+
+  for (const el of [spotEl, spotGlowEl]) {
+    el.style.setProperty('--sx', cx);
+    el.style.setProperty('--sy', cy);
+    el.style.setProperty('--srx', rx.toFixed(1) + 'px');
+    el.style.setProperty('--sry', ry.toFixed(1) + 'px');
+    el.style.opacity = op;
+  }
+}
+
+/* ============================================================
+   5. ПОКАДРОВЫЙ ЦИКЛ
+   ============================================================ */
+let spotFade = 0;        // общая сила подсветки (0 на обложке)
+let vignetteFade = 0;    // общая сила виньетки (0 на обложке)
+let cam = null;          // текущее (сглаженное) положение камеры
+let target = null;       // куда стремимся
+let p = 0;               // прогресс прокрутки в «остановках»
+
+function readScroll() {
+  const max = (STOPS.length - 1) * vh;
+  p = max > 0 ? clamp(window.scrollY / vh, 0, STOPS.length - 1) : 0;
+
+  const i = Math.min(Math.floor(p), STOPS.length - 2);
+  const f = easeIO(clamp(p - i));
+  target = lerpFrame(frameOf(i), frameOf(i + 1), f);
+}
+
+function paintUI() {
+  /* --- обложка: первый скролл разбирает её по частям --- */
+  const outFast  = smooth(0,   .22, p);   // 1. меню и подзаголовок растворяются
+  const outTitle = smooth(.10, .50, p);   // 2. заголовок уезжает наверх
+  const outFoot  = smooth(.28, .68, p);   // 3. нижний текст уходит вниз
+
+  subtitleEl.style.opacity = 1 - outFast;
+  menuEl.style.opacity = 1 - outFast;
+
+  titleEl.style.opacity = 1 - outTitle;
+  titleEl.style.transform = 'translate3d(0,' + (-190 * k * outTitle).toFixed(1) + 'px,0)';
+
+  heroFoot.style.opacity = 1 - outFoot;
+  heroFoot.style.transform = 'translate3d(0,' + (120 * k * outFoot).toFixed(1) + 'px,0)';
+
+  hintEl.style.opacity = (1 - smooth(0, .16, p)) * .55;
+
+  /* --- карточки историй --- */
+  for (let i = 1; i < STOPS.length; i++) {
+    const d = p - i;
+    const o = 1 - smooth(.12, .62, Math.abs(d));
+    const el = cardEls[i];
+    el.style.opacity = o;
+    el.style.transform = 'translate3d(0,' + (d * 34 * k).toFixed(1) + 'px,0)';
+    el.style.visibility = o < .01 ? 'hidden' : 'visible';
+  }
+
+  /* --- затемнение под текст --- */
+  scrimEl.style.opacity = smooth(.35, 1, p) * .76;
+  vignetteFade = smooth(.25, 1.1, p) * .22;
+  spotFade = smooth(.45, 1.15, p);
+
+  /* --- активная точка --- */
+  const near = Math.round(p);
+  for (let i = 0; i < dotEls.length; i++) dotEls[i].classList.toggle('on', i === near);
+}
+
+function tick() {
+  if (!cam) cam = { ...target };
+  const lerpK = reduced ? 1 : .13;
+  cam.x += (target.x - cam.x) * lerpK;
+  cam.y += (target.y - cam.y) * lerpK;
+  cam.z = Math.exp(Math.log(cam.z) + (Math.log(target.z) - Math.log(cam.z)) * lerpK);
+  cam.sx += (target.sx - cam.sx) * lerpK;
+  cam.sy += (target.sy - cam.sy) * lerpK;
+  cam.sr = Math.exp(Math.log(cam.sr) + (Math.log(target.sr) - Math.log(cam.sr)) * lerpK);
+  cam.sk = Math.exp(Math.log(cam.sk) + (Math.log(target.sk) - Math.log(cam.sk)) * lerpK);
+  cam.sa += (target.sa - cam.sa) * lerpK;
+  cam.vig += (target.vig - cam.vig) * lerpK;
+  applyCamera(cam);
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   6. СОБЫТИЯ
+   ============================================================ */
+function onScroll() { readScroll(); paintUI(); if (dbg.on) paintDebug(); }
+
+function onResize() {
+  measure();
+  readScroll();
+  paintUI();
+  applyCamera(cam || target);
+}
+
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', onResize);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'PageDown' || e.key === 'ArrowDown') {
+    if (dbg.on) return;
+    e.preventDefault();
+    window.scrollTo({ top: Math.min(Math.round(p) + 1, STOPS.length - 1) * vh, behavior: 'smooth' });
+  }
+  if (e.key === 'PageUp' || e.key === 'ArrowUp') {
+    if (dbg.on) return;
+    e.preventDefault();
+    window.scrollTo({ top: Math.max(Math.round(p) - 1, 0) * vh, behavior: 'smooth' });
+  }
+});
+
+/* ============================================================
+   7. ОТЛАДКА КАДРОВ — клавиша D
+   ============================================================ */
+const dbg = { on: false };
+
+function paintDebug() {
+  const i = Math.round(p);
+  const s = STOPS[i];
+  debugEl.textContent =
+    'точка ' + i + ' из ' + (STOPS.length - 1) + '\n' +
+    'кадр   x: ' + s.x.toFixed(3) + '  y: ' + s.y.toFixed(3) + '  z: ' + s.z.toFixed(2) + '\n' +
+    'свет   ' + (s.spot
+      ? 'x: ' + s.spot[0].toFixed(3) + '  y: ' + s.spot[1].toFixed(3) +
+        '  r: ' + s.spot[2].toFixed(3) + '  k: ' + (s.spot[3] || 1).toFixed(2)
+      : 'нет') + '\n\n' +
+    '← ↑ → ↓        двигать кадр\n' +
+    'shift+стрелки  мелкий шаг\n' +
+    '+ / −          зум\n' +
+    'alt+стрелки    двигать свет\n' +
+    '[ / ]          размер света\n' +
+    ', / .          форма: уже / шире\n' +
+    'S              включить/убрать свет\n' +
+    'C              скопировать массив STOPS\n' +
+    'D              выйти из отладки';
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') {
+    dbg.on = !dbg.on;
+    debugEl.classList.toggle('on', dbg.on);
+    if (dbg.on) paintDebug();
+    return;
+  }
+  if (!dbg.on) return;
+
+  const i = Math.round(p);
+  const s = STOPS[i];
+  const step = e.shiftKey ? .002 : .01;
+  let touched = true;
+
+  /* alt + стрелки двигают световое пятно, а не кадр */
+  if (e.altKey && s.spot && e.key.startsWith('Arrow')) {
+    if (e.key === 'ArrowLeft')  s.spot[0] -= step;
+    if (e.key === 'ArrowRight') s.spot[0] += step;
+    if (e.key === 'ArrowUp')    s.spot[1] -= step;
+    if (e.key === 'ArrowDown')  s.spot[1] += step;
+    e.preventDefault();
+    readScroll();
+    paintDebug();
+    return;
+  }
+
+  switch (e.key) {
+    case 'ArrowLeft':  s.x -= step; break;
+    case 'ArrowRight': s.x += step; break;
+    case 'ArrowUp':    s.y -= step; break;
+    case 'ArrowDown':  s.y += step; break;
+    case '+': case '=': s.z *= 1.04; break;
+    case '-': case '_': s.z /= 1.04; break;
+    case '[': if (s.spot) s.spot[2] /= 1.06; break;
+    case ']': if (s.spot) s.spot[2] *= 1.06; break;
+    case ',': case 'б': case 'Б':
+      if (s.spot) s.spot[3] = (s.spot[3] || 1) / 1.08; break;
+    case '.': case 'ю': case 'Ю':
+      if (s.spot) s.spot[3] = (s.spot[3] || 1) * 1.08; break;
+    case 's': case 'S': case 'ы': case 'Ы':
+      s.spot = s.spot ? null : [s.x, s.y, 0.05, 1];
+      break;
+    case 'c': case 'C': case 'с': case 'С': {
+      const txt = STOPS.map((st) =>
+        '  { x:' + st.x.toFixed(3) + ', y:' + st.y.toFixed(3) + ', z:' + st.z.toFixed(2) +
+        (st.spot
+          ? ', spot:[' + st.spot[0].toFixed(3) + ', ' + st.spot[1].toFixed(3) + ', ' +
+            st.spot[2].toFixed(3) + ', ' + (st.spot[3] || 1).toFixed(2) + ']'
+          : '') + ' },'
+      ).join('\n');
+      navigator.clipboard && navigator.clipboard.writeText(txt);
+      debugEl.textContent = 'СКОПИРОВАНО в буфер обмена\n\n' + txt;
+      return;
+    }
+    default: touched = false;
+  }
+  if (!touched) return;
+  e.preventDefault();
+  readScroll();
+  paintDebug();
+});
+
+/* ============================================================
+   8. СТАРТ
+   ============================================================ */
+function boot() {
+  measure();
+  readScroll();
+  cam = { ...target };
+  applyCamera(cam);
+  paintUI();
+  requestAnimationFrame(tick);
+}
+
+/* ждём тяжёлые картинки, чтобы первый кадр не «моргал» */
+const HEAVY = ['assets/painting.webp', 'assets/figures.webp', 'assets/texture.webp'];
+let loaded = 0;
+const bar = $('#lbar');
+const loader = $('#loader');
+
+function done() {
+  loaded++;
+  bar.style.width = Math.round(loaded / HEAVY.length * 100) + '%';
+  if (loaded >= HEAVY.length) {
+    boot();
+    setTimeout(() => loader.classList.add('done'), 250);
+  }
+}
+
+HEAVY.forEach((src) => {
+  const im = new Image();
+  im.onload = im.onerror = done;
+  im.src = src;
+});
+
+/* подстраховка: если что-то не загрузилось за 6 секунд — показываем как есть */
+setTimeout(() => {
+  if (!cam) { boot(); loader.classList.add('done'); }
+}, 6000);
+
+/* всегда начинаем сверху */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.scrollTo(0, 0);
+
+})();
+</script>
+</body>
+</html>

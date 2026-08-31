@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Страница не найдена — WEB VICTORY</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body{ display:grid; place-content:center; justify-items:center; gap:26px;
+        height:100vh; text-align:center; padding:0 var(--pad); overflow:hidden; }
+  .e404__num{
+    margin:0;
+    font-family:var(--serif);
+    font-variation-settings:"wght" var(--serif-wght), "srff" var(--serif-srff);
+    font-size:clamp(3.5rem,9vw,7rem); font-weight:400; line-height:1;
+  }
+  .e404__text{
+    margin:0; max-width:34ch;
+    font-family:var(--mono); font-weight:var(--mono-weight);
+    font-size:clamp(.8rem,1.1vw,.95rem); letter-spacing:var(--mono-track);
+    color:var(--dim); line-height:1.5;
+  }
+</style>
+</head>
+<body>
+  <h1 class="e404__num">404</h1>
+  <p class="e404__text">Такой страницы нет. Возможно, ссылка устарела или в адресе опечатка.</p>
+  <a class="doc__link doc__link--accent" href="/">вернуться на главную</a>
+  <div class="grain" aria-hidden="true"></div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WEB VICTORY — Нурматова Виктория</title>
+<meta name="description" content="Портфолио Виктории Нурматовой — веб-дизайн и вёрстка. Бесконечный холст с работами.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ── бесконечный холст ───────────────────────────────────────── -->
+  <main class="stage" id="stage">
+    <div class="layer layer--ghost" id="ghosts" aria-hidden="true"></div>
+    <div class="layer layer--front" id="canvas"></div>
+  </main>
+
+  <!-- зерно / виньетка -->
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- ── центральный заголовок ───────────────────────────────────── -->
+  <div class="hero" id="hero">
+    <h1 class="hero__title">WEB VICTORY</h1>
+    <p class="hero__sub">Нурматова Виктория</p>
+  </div>
+
+  <!-- ── фильтр по типу сайта ────────────────────────────────────── -->
+  <div class="filter" id="filter">
+    <button class="filter__toggle" id="filterToggle" aria-expanded="false" aria-controls="filterList">
+      <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+        <path d="M1.5 3.5h11M3.5 7h7M5.5 10.5h3" fill="none" stroke="currentColor"
+              stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <span id="filterLabel">фильтр</span>
+    </button>
+    <div class="filter__list" id="filterList" role="menu" aria-label="Тип сайта" hidden></div>
+  </div>
+
+  <!-- ── интерфейс поверх холста ─────────────────────────────────── -->
+  <header class="ui ui--top">
+    <a class="brand" href="#" data-panel="about">web&nbsp;victory<span>®</span></a>
+    <nav class="nav">
+      <button class="nav__item" data-panel="about">обо мне</button>
+      <button class="nav__item" data-panel="contact">контакты</button>
+    </nav>
+  </header>
+
+  <footer class="ui ui--bottom">
+    <p class="hint" id="hint">тяни, чтобы смотреть</p>
+  </footer>
+
+  <!-- ── оверлей: работа / текстовая страница ────────────────────── -->
+  <div class="overlay" id="overlay" hidden>
+    <button class="overlay__close" id="overlayClose" aria-label="Закрыть">закрыть ✕</button>
+    <div class="overlay__inner" id="overlayInner"></div>
+  </div>
+
+  <script src="works.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

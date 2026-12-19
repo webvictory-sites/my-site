@@ -33,9 +33,9 @@ const WORKS = [
     thumb: "works/thumbs/makatlas-cover.webp",
     gallery: [
       "works/makatlas-cover.webp",
-      "works/makatlas-home.webp",
-      "works/makatlas-services.webp",
-      "works/makatlas-page.webp",
+      ["works/makatlas-home-s01.webp", "works/makatlas-home-s02.webp"],
+      ["works/makatlas-services-s01.webp", "works/makatlas-services-s02.webp"],
+      ["works/makatlas-page-s01.webp", "works/makatlas-page-s02.webp"],
       "works/makatlas-ai.webp",
       "works/makatlas-logo.webp"
     ],
@@ -114,7 +114,7 @@ const WORKS = [
     gallery: [
       "works/mafia-hero.webp",
       /* вложенный массив = сплошная лента: страница целиком, без стыков */
-      ["works/mafia-page-1.webp", "works/mafia-page-2.webp"],
+      ["works/mafia-page-1-s01.webp", "works/mafia-page-1-s02.webp", "works/mafia-page-2-s01.webp", "works/mafia-page-2-s02.webp"],
       "works/mafia-vladivostok.webp",
       "works/mafia-orenburg.webp"
     ],
@@ -160,7 +160,7 @@ const WORKS = [
     gallery: [
       "works/sfera-hero.webp",
       /* вся страница одной лентой */
-      ["works/sfera-page-1.webp", "works/sfera-page-2.webp", "works/sfera-page-3.webp"]
+      ["works/sfera-page-1-s01.webp", "works/sfera-page-1-s02.webp", "works/sfera-page-2-s01.webp", "works/sfera-page-2-s02.webp", "works/sfera-page-3-s01.webp", "works/sfera-page-3-s02.webp"]
     ],
     description:
       "Лендинг «Сферы» — первого летающего кинотеатра в России, в ЦДМ на Лубянке.\n" +
@@ -256,7 +256,7 @@ const WORKS = [
       "works/neuro-cover.webp",
       "works/neuro-about.webp",
       "works/neuro-style.webp",
-      "works/neuro-page.webp",
+      ["works/neuro-page-s01.webp", "works/neuro-page-s02.webp", "works/neuro-page-s03.webp", "works/neuro-page-s04.webp"],
       "works/neuro-extra.webp"
     ],
     description:
@@ -279,11 +279,11 @@ const WORKS = [
       "works/villa-02.webp",
       "works/villa-03.webp",
       "works/villa-04.webp",
-      "works/villa-05.webp",
+      ["works/villa-05-s01.webp", "works/villa-05-s02.webp"],
       "works/villa-06.webp",
       "works/villa-07.webp",
       "works/villa-08.webp",
-      "works/villa-09.webp",
+      ["works/villa-09-s01.webp", "works/villa-09-s02.webp", "works/villa-09-s03.webp", "works/villa-09-s04.webp", "works/villa-09-s05.webp"],
       "works/villa-10.webp",
       "works/villa-11.webp"
     ],
@@ -305,13 +305,13 @@ const WORKS = [
     gallery: [
       "works/pet-hero.webp",
       /* вся страница одной лентой */
-      ["works/pet-page-1.webp", "works/pet-page-2.webp", "works/pet-page-3.webp"]
+      ["works/pet-page-1-s01.webp", "works/pet-page-1-s02.webp", "works/pet-page-2-s01.webp", "works/pet-page-2-s02.webp", "works/pet-page-3-s01.webp", "works/pet-page-3-s02.webp"]
     ],
     description: "",
     url: ""
   },
   {
-    title: "Сайт-портфолио маркетолога",
+    title: "Портфолио маркетолога",
     accent: "#8A2230",   /* цвет кнопки «смотреть проект» */
     year: "2026",
     tag: "одностраничный сайт",
@@ -321,8 +321,8 @@ const WORKS = [
     gallery: [
       "works/vm-hero.webp",
       /* вся страница одной лентой */
-      ["works/vm-page-1.webp", "works/vm-page-2.webp", "works/vm-page-3.webp",
-       "works/vm-page-4.webp", "works/vm-page-5.webp"],
+      ["works/vm-page-1-s01.webp", "works/vm-page-1-s02.webp", "works/vm-page-2-s01.webp", "works/vm-page-2-s02.webp", "works/vm-page-3-s01.webp", "works/vm-page-3-s02.webp",
+       "works/vm-page-4-s01.webp", "works/vm-page-4-s02.webp", "works/vm-page-5-s01.webp", "works/vm-page-5-s02.webp"],
       /* мобильная версия — по три экрана в ряд */
       { row: ["works/vm-mob-01.webp", "works/vm-mob-02.webp", "works/vm-mob-03.webp"] },
       { row: ["works/vm-mob-04.webp", "works/vm-mob-05.webp", "works/vm-mob-06.webp"] },
@@ -347,7 +347,7 @@ const WORKS = [
     gallery: [
       "works/pl-hero.webp",
       /* публичная страница клуба одной лентой */
-      ["works/pl-page-1.webp", "works/pl-page-2.webp", "works/pl-page-3.webp"],
+      ["works/pl-page-1-s01.webp", "works/pl-page-1-s02.webp", "works/pl-page-1-s03.webp", "works/pl-page-2-s01.webp", "works/pl-page-2-s02.webp", "works/pl-page-2-s03.webp", "works/pl-page-3-s01.webp", "works/pl-page-3-s02.webp", "works/pl-page-3-s03.webp"],
       "works/pl-cabinet.webp",
       "works/pl-course.webp",
       "works/pl-lesson.webp",
@@ -355,10 +355,10 @@ const WORKS = [
     ],
     description:
       "Обучающая платформа для закрытого клуба по ИИ «Сингулярность».\n" +
-      "Объёмный проект в команде с разработчиками: публичный сайт клуба, личный кабинет ученика и админка, через которую владелец сам управляет курсами, уроками и доступами.\n" +
+      "Объёмный проект в команде с разработчиками: публичный сайт клуба и внутренняя платформа с личным кабинетом ученика.\n" +
       "Главный запрос заказчика — не зависеть от чужих площадок и конструкторов курсов. Продукт должен целиком принадлежать ему и жить на своих правилах, а не на чужих тарифах и ограничениях.\n" +
       "Второй запрос — мотивация действительно смотреть уроки. Поэтому в платформе есть прогресс по курсу, уровни-«орбиты», баллы за пройденные уроки, множитель за серию дней подряд и подарок за регулярность.\n" +
-      "Моя часть — UX/UI целиком: пользовательский путь, логика разделов, страницы курсов и уроков, личный кабинет, админка и состояния интерфейса — от пустой формы входа до проверки кода из письма.",
+      "Моя часть — UX/UI целиком: пользовательский путь, логика разделов, страницы курсов и уроков, личный кабинет и состояния интерфейса — от пустой формы входа до проверки кода из письма.",
     url: "https://snglrai.tech/"
   },
   {

@@ -458,6 +458,10 @@
     /* галерея: если у работы несколько кадров — показываем все,
        иначе одну обложку. Грузятся только при открытии карточки. */
     const shots = (w.gallery && w.gallery.length) ? w.gallery : [srcOf(i, 1200, 750)];
+    /* первый кадр грузим сразу, остальные по мере прокрутки:
+       иначе карточка открывается пустой и кажется, что она «думает» */
+    let первый = true;
+    const режим = () => (первый ? ((первый = false), 'loading="eager" fetchpriority="high"') : 'loading="lazy"');
 
     inner.innerHTML =
       `<p class="doc__num">${pad2(i)} / работа</p>` +
@@ -471,13 +475,13 @@
            { row: [...] } — ряд из нескольких кадров рядом (мобильные экраны) */
         if (кадр && кадр.row) {
           return `<div class="doc__row">` + кадр.row.map((src) =>
-            `<img src="${src}" alt="${w.title}" loading="lazy" decoding="async">`).join("") +
+            `<img src="${src}" alt="${w.title}" ${режим()} decoding="async">`).join("") +
             `</div>`;
         }
         const кадры = Array.isArray(кадр) ? кадр : [кадр];
         const класс = Array.isArray(кадр) ? "doc__figure doc__figure--strip" : "doc__figure";
         return `<figure class="${класс}">` + кадры.map((src) =>
-          `<img src="${src}" alt="${w.title}" loading="lazy" decoding="async">`).join("") +
+          `<img src="${src}" alt="${w.title}" ${режим()} decoding="async">`).join("") +
           `</figure>`;
       }).join("") +
       (w.url

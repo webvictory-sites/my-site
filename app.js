@@ -466,8 +466,14 @@
       w.description.split("\n").filter(Boolean)
         .map((t) => `<p class="doc__text">${t}</p>`).join("") +
       shots.map((кадр) => {
-        /* массив внутри галереи = сплошная лента без стыков:
-           так несколько скриншотов читаются как одна страница */
+        /* строка — одна картинка в рамке;
+           массив — сплошная лента без стыков, как одна страница;
+           { row: [...] } — ряд из нескольких кадров рядом (мобильные экраны) */
+        if (кадр && кадр.row) {
+          return `<div class="doc__row">` + кадр.row.map((src) =>
+            `<img src="${src}" alt="${w.title}" loading="lazy" decoding="async">`).join("") +
+            `</div>`;
+        }
         const кадры = Array.isArray(кадр) ? кадр : [кадр];
         const класс = Array.isArray(кадр) ? "doc__figure doc__figure--strip" : "doc__figure";
         return `<figure class="${класс}">` + кадры.map((src) =>

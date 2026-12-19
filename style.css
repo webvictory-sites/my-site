@@ -380,6 +380,18 @@ body.is-open .filter{ opacity:0; pointer-events:none; }
   background:#121215;
 }
 .doc__figure img{ display:block; width:100%; height:auto; }
+/* ряд из нескольких кадров рядом — для мобильных экранов */
+.doc__row{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:clamp(8px, 1.4vw, 16px);
+  margin:0 0 30px;
+}
+.doc__row img{
+  display:block; width:100%; height:auto;
+  border:1px solid var(--line);
+}
+
 /* лента: картинки встык, будто это одна длинная страница */
 .doc__figure--strip img + img{ margin-top:-1px; }
 .doc__link{
